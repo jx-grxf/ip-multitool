@@ -1,18 +1,24 @@
 import unittest
+from unittest.mock import patch
 
 from ip_multitool.cli import (
+    CliError,
     analyze_headers,
     build_subnet,
     build_phone,
     clean_domain,
     domain_candidates,
     extract_vcard_value,
+    fetch_public_ip_from_source,
+    get_public_ip,
     guess_device_type,
     normalize_privacy,
     normalize_http_url,
     normalize_mac,
+    parse_cloudflare_trace_ip,
     parse_ifconfig_netmask,
     parse_ports,
+    PublicIpSource,
 )
 
 
@@ -100,6 +106,32 @@ class HeaderAnalysisTests(unittest.TestCase):
         data = analyze_headers("127.0.0.1", {"User-Agent": "curl/8.7.1"})
         self.assertEqual(data["browser"], "curl")
         self.assertEqual(data["device_class"], "cli/client")
+
+
+class PublicIpTests(unittest.TestCase):
+    def test_parse_cloudflare_trace_ip(self):
+        trace = "fl=123\nh=example.com\nip=203.0.113.10\nts=1234567890"
+        self.assertEqual(parse_cloudflare_trace_ip(trace), "203.0.113.10")
+
+    def test_fetch_public_ip_from_json_source(self):
+        source = PublicIpSource("https://example.test/json", "json", "ip")
+        with patch("ip_multitool.cli.http_json", return_value={"ip": "203.0.113.10"}):
+            self.assertEqual(fetch_public_ip_from_source(source, 5), "203.0.113.10")
+
+    def test_fetch_public_ip_from_plain_source(self):
+        source = PublicIpSource("https://example.test/plain", "plain")
+        with patch("ip_multitool.cli.http_text", return_value="203.0.113.10\n"):
+            self.assertEqual(fetch_public_ip_from_source(source, 5), "203.0.113.10")
+
+    def test_get_public_ip_falls_back_when_first_source_fails(self):
+        sources = (
+            PublicIpSource("https://blocked.test/json", "json", "ip"),
+            PublicIpSource("https://working.test/plain", "plain"),
+        )
+        with patch("ip_multitool.cli.PUBLIC_IP_SOURCES", sources):
+            with patch("ip_multitool.cli.http_json", side_effect=CliError("blocked")):
+                with patch("ip_multitool.cli.http_text", return_value="198.51.100.20\n"):
+                    self.assertEqual(get_public_ip(5), "198.51.100.20")
 
 
 class LanTests(unittest.TestCase):

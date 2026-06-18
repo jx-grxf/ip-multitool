@@ -129,7 +129,7 @@ def parse_json_response(raw: str, url: str) -> dict[str, Any]:
     return parsed
 
 
-def curl_json_fallback(url: str, timeout: float) -> str | None:
+def curl_text_fallback(url: str, timeout: float, accept: str = "*/*") -> str | None:
     if not url.startswith("https://") or not shutil.which("curl"):
         return None
     try:
@@ -145,7 +145,7 @@ def curl_json_fallback(url: str, timeout: float) -> str | None:
                 "--user-agent",
                 USER_AGENT,
                 "--header",
-                "Accept: application/rdap+json, application/json",
+                f"Accept: {accept}",
                 url,
             ],
             check=False,
@@ -160,12 +160,75 @@ def curl_json_fallback(url: str, timeout: float) -> str | None:
     return completed.stdout
 
 
+def curl_json_fallback(url: str, timeout: float) -> str | None:
+    return curl_text_fallback(url, timeout, accept="application/rdap+json, application/json")
+
+
+def http_text(url: str, timeout: float) -> str:
+    raw = curl_text_fallback(url, timeout)
+    if raw is not None:
+        return raw
+
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/plain, */*"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        raise CliError(f"HTTP {exc.code} from {url}") from exc
+    except urllib.error.URLError as exc:
+        raw = curl_text_fallback(url, timeout)
+        if raw is None:
+            raise CliError(f"Network error for {url}: {exc.reason}") from exc
+        return raw
+
+
+@dataclass(frozen=True)
+class PublicIpSource:
+    url: str
+    kind: str
+    json_field: str | None = None
+
+
+PUBLIC_IP_SOURCES = (
+    PublicIpSource("https://api.ipify.org?format=json", "json", "ip"),
+    PublicIpSource("https://api64.ipify.org?format=json", "json", "ip"),
+    PublicIpSource("https://ifconfig.me/ip", "plain"),
+    PublicIpSource("https://icanhazip.com", "plain"),
+    PublicIpSource("https://checkip.amazonaws.com", "plain"),
+    PublicIpSource("https://ipecho.net/plain", "plain"),
+    PublicIpSource("https://1.1.1.1/cdn-cgi/trace", "cloudflare_trace"),
+)
+
+
+def parse_cloudflare_trace_ip(text: str) -> str:
+    for line in text.splitlines():
+        if line.startswith("ip="):
+            return line.split("=", 1)[1].strip()
+    raise CliError("Cloudflare trace response did not include an IP address")
+
+
+def fetch_public_ip_from_source(source: PublicIpSource, timeout: float) -> str:
+    if source.kind == "json":
+        data = http_json(source.url, timeout)
+        ip = data.get(source.json_field or "ip")
+    elif source.kind == "cloudflare_trace":
+        ip = parse_cloudflare_trace_ip(http_text(source.url, timeout))
+    else:
+        ip = http_text(source.url, timeout).strip()
+
+    if not isinstance(ip, str) or not ip:
+        raise CliError(f"{source.url} did not return an IP address")
+    return str(ipaddress.ip_address(ip.strip()))
+
+
 def get_public_ip(timeout: float) -> str:
-    data = http_json("https://api.ipify.org?format=json", timeout)
-    ip = data.get("ip")
-    if not isinstance(ip, str):
-        raise CliError("Self-IP service did not return an IP address")
-    return ip
+    errors: list[str] = []
+    for source in PUBLIC_IP_SOURCES:
+        try:
+            return fetch_public_ip_from_source(source, timeout)
+        except (CliError, ValueError) as exc:
+            errors.append(f"{source.url}: {exc}")
+    raise CliError("Could not determine public IP. " + "; ".join(errors))
 
 
 def resolve_target(target: str | None, timeout: float) -> ResolvedTarget:
