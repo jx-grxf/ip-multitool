@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ip-multitool"
+version = "0.2.0"
+description = "A focused terminal toolkit for IP intelligence, DNS, RDAP, HTTP checks, subnet math, and authorized network diagnostics."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["mac-vendor-lookup>=0.1.12", "phonenumbers>=8.13"]
+authors = [{ name = "Johannes Grof" }]
+license = { text = "MIT" }
+keywords = ["ip", "osint", "rdap", "dns", "http", "subnet", "cli", "tui", "network"]
+classifiers = [
+  "Environment :: Console",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Internet",
+  "Topic :: Security",
+  "Topic :: System :: Networking",
+]
+
+[project.scripts]
+ipmt = "ip_multitool.cli:main"
+ip-multitool = "ip_multitool.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/johannesgrof/ip-multitool"
+Repository = "https://github.com/johannesgrof/ip-multitool"
+Issues = "https://github.com/johannesgrof/ip-multitool/issues"
+
+[tool.setuptools.packages.find]
+include = ["ip_multitool*"]
