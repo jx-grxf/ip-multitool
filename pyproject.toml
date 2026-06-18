@@ -26,9 +26,9 @@ ipmt = "ip_multitool.cli:main"
 ip-multitool = "ip_multitool.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/johannesgrof/ip-multitool"
-Repository = "https://github.com/johannesgrof/ip-multitool"
-Issues = "https://github.com/johannesgrof/ip-multitool/issues"
+Homepage = "https://github.com/jx-grxf/ip-multitool"
+Repository = "https://github.com/jx-grxf/ip-multitool"
+Issues = "https://github.com/jx-grxf/ip-multitool/issues"
 
 [tool.setuptools.packages.find]
 include = ["ip_multitool*"]

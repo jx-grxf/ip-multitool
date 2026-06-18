@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Any
 
-USER_AGENT = "ip-multitool/0.2 (+https://github.com/johannesgrof/ip-multitool)"
+USER_AGENT = "ip-multitool/0.2 (+https://github.com/jx-grxf/ip-multitool)"
 IP_API_FIELDS = ",".join(
     [
         "status",
