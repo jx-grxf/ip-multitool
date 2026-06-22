@@ -1,5 +1,10 @@
 # IP Multitool
 
+[![CI](https://github.com/jx-grxf/ip-multitool/actions/workflows/ci.yml/badge.svg)](https://github.com/jx-grxf/ip-multitool/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 A focused terminal toolkit for IP intelligence, DNS and RDAP lookups, HTTP checks, subnet math, local network discovery, and authorized service checks.
 
 It is built for practical diagnostics: quick answers in an interactive TUI, scriptable JSON output in the CLI, and clear limits around what IP-based tooling can and cannot identify.
@@ -154,10 +159,17 @@ ipmt scan 192.168.1.10 --ports admin
 
 ## Development
 
-Run the tests:
+Install with the development extras (pytest + ruff):
 
 ```bash
-python3 -m unittest discover -s tests
+python3 -m pip install -e ".[dev]"
+```
+
+Run the tests and linter:
+
+```bash
+pytest
+ruff check .
 ```
 
 Run the CLI from source:

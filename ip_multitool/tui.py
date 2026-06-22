@@ -8,30 +8,30 @@ import json
 import os
 import sys
 import textwrap
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from .cli import (
     CliError,
     build_http_check,
     build_lan_scan,
-    build_privacy,
+    build_lookup,
     build_phone,
+    build_privacy,
     build_subnet,
     build_whois,
-    build_lookup,
     dns_lookup,
     get_public_ip,
     parse_ports,
-    print_lan_scan,
-    print_privacy,
-    print_phone,
-    print_whois,
     print_dns,
     print_http_check,
+    print_lan_scan,
     print_lookup,
+    print_phone,
+    print_privacy,
     print_scan,
     print_subnet,
+    print_whois,
     resolve_target,
     scan_ports,
     start_header_capture,
@@ -42,7 +42,7 @@ from .cli import (
 class MenuItem:
     title: str
     hint: str
-    action: Callable[["TuiApp"], None]
+    action: Callable[[TuiApp], None]
 
 
 class TuiApp:
@@ -357,10 +357,8 @@ def capture_print(func, *args) -> str:
 
 
 def safe_curs_set(visibility: int) -> None:
-    try:
+    with contextlib.suppress(curses.error):
         curses.curs_set(visibility)
-    except curses.error:
-        pass
 
 
 def run_line_tui(timeout: float = 8.0) -> int:

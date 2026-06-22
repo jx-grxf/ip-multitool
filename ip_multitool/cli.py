@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import http.server
 import ipaddress
 import json
@@ -481,10 +482,8 @@ def build_http_check(url: str, timeout: float, method: str = "HEAD") -> dict[str
 
     elapsed_ms = round((time.monotonic() - started) * 1000)
     resolved_ips = []
-    try:
+    with contextlib.suppress(socket.gaierror):
         resolved_ips = sorted({sockaddr[0] for _, _, _, _, sockaddr in socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)})
-    except socket.gaierror:
-        pass
 
     return {
         "url": normalized,
@@ -508,9 +507,10 @@ def build_http_check(url: str, timeout: float, method: str = "HEAD") -> dict[str
 def tls_certificate_info(host: str, port: int, timeout: float) -> dict[str, Any] | None:
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((host, port), timeout=timeout) as raw_sock:
-            with context.wrap_socket(raw_sock, server_hostname=host) as tls_sock:
-                cert = tls_sock.getpeercert()
+        with socket.create_connection((host, port), timeout=timeout) as raw_sock, context.wrap_socket(
+            raw_sock, server_hostname=host
+        ) as tls_sock:
+            cert = tls_sock.getpeercert()
     except (OSError, ssl.SSLError, TimeoutError):
         return None
     subject = cert.get("subject", [])
@@ -609,7 +609,7 @@ def domain_rdap_lookup(domain: str, timeout: float) -> dict[str, Any]:
 
     labels = clean.split(".")
     errors: list[str] = []
-    for start in range(0, max(1, len(labels) - 1)):
+    for start in range(max(1, len(labels) - 1)):
         candidate = ".".join(labels[start:])
         try:
             data = http_json(f"{base}/domain/{urllib.parse.quote(candidate)}", timeout)
@@ -684,7 +684,7 @@ def domain_whois_lookup(domain: str, timeout: float) -> dict[str, Any]:
 
 def domain_candidates(domain: str) -> list[str]:
     labels = clean_domain(domain).split(".")
-    return [".".join(labels[index:]) for index in range(0, max(1, len(labels) - 1))]
+    return [".".join(labels[index:]) for index in range(max(1, len(labels) - 1))]
 
 
 def whois_not_found(raw: str) -> bool:
@@ -1243,10 +1243,8 @@ def build_whois(target: str, timeout: float) -> dict[str, Any]:
 def build_privacy(target: str | None, timeout: float) -> dict[str, Any]:
     resolved = resolve_target(target, timeout)
     geo = None
-    try:
+    with contextlib.suppress(CliError):
         geo = ip_api_lookup(resolved.ip, timeout)
-    except CliError:
-        pass
     data = privacy_lookup(resolved.ip, timeout, geo)
     data["target"] = resolved.input
     data["resolved_ip"] = resolved.ip
@@ -1273,7 +1271,7 @@ def build_phone(number: str, region: str = "AT") -> dict[str, Any]:
     carrier_name = carrier.name_for_number(parsed, "en") or None
     zones = list(timezone.time_zones_for_number(parsed))
 
-    result = {
+    return {
         "input": raw,
         "default_region": default_region,
         "possible": possible,
@@ -1294,7 +1292,6 @@ def build_phone(number: str, region: str = "AT") -> dict[str, Any]:
         },
         "note": "Phone metadata is numbering-plan data. It does not identify the owner, address, or current device; carrier can be stale after number portability.",
     }
-    return result
 
 
 def print_phone(result: dict[str, Any]) -> None:
@@ -1757,7 +1754,7 @@ class HeaderCaptureHandler(http.server.BaseHTTPRequestHandler):
         self.capture()
 
     def capture(self) -> None:
-        headers = {key: value for key, value in self.headers.items()}
+        headers = dict(self.headers.items())
         result = analyze_headers(self.client_address[0], headers, self.path)
         self.server.captures.append(result)
         self.respond()
@@ -1766,11 +1763,11 @@ class HeaderCaptureHandler(http.server.BaseHTTPRequestHandler):
 
     def respond(self) -> None:
         body = (
-            "<!doctype html><html><head><meta charset='utf-8'>"
-            "<title>IP Multitool Capture</title></head><body>"
-            "<h1>Captured</h1><p>You can close this page.</p>"
-            "</body></html>"
-        ).encode("utf-8")
+            b"<!doctype html><html><head><meta charset='utf-8'>"
+            b"<title>IP Multitool Capture</title></head><body>"
+            b"<h1>Captured</h1><p>You can close this page.</p>"
+            b"</body></html>"
+        )
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))

@@ -3,22 +3,22 @@ from unittest.mock import patch
 
 from ip_multitool.cli import (
     CliError,
+    PublicIpSource,
     analyze_headers,
-    build_subnet,
     build_phone,
+    build_subnet,
     clean_domain,
     domain_candidates,
     extract_vcard_value,
     fetch_public_ip_from_source,
     get_public_ip,
     guess_device_type,
-    normalize_privacy,
     normalize_http_url,
     normalize_mac,
+    normalize_privacy,
     parse_cloudflare_trace_ip,
     parse_ifconfig_netmask,
     parse_ports,
-    PublicIpSource,
 )
 
 

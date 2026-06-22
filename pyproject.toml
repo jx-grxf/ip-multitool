@@ -32,3 +32,22 @@ Issues = "https://github.com/jx-grxf/ip-multitool/issues"
 
 [tool.setuptools.packages.find]
 include = ["ip_multitool*"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "RET"]
+# Long descriptive strings and data tables are kept on single lines by design.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests intentionally assert on broad exceptions and use explicit nested patches.
+"tests/*" = ["B017", "SIM117"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
