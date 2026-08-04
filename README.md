@@ -9,6 +9,11 @@ A focused terminal toolkit for IP intelligence, DNS and RDAP lookups, HTTP check
 
 It is built for practical diagnostics: quick answers in an interactive TUI, scriptable JSON output in the CLI, and clear limits around what IP-based tooling can and cannot identify.
 
+<!-- DEMO: add a screen recording here — asciinema-style terminal recording of the TUI: lookup a domain, show the RDAP + geo panel
+     Record with ⌘⇧5, then: jx-grxf/tools/make-demo.sh <recording.mov> .
+<p align="center"><img src=".github/assets/demo.gif" alt="" width="720"></p>
+-->
+
 ## Features
 
 - Full-screen terminal UI with a simple fallback menu for limited terminals
